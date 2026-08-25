@@ -1,125 +1,51 @@
-const express = require("express");
-const path = require("path");
+const express = require('express');
 const app = express();
-
-// ====== Basic Setup ======
-app.set("view engine", "ejs");
-app.set("views", path.join(__dirname, "views")); 
-app.use(express.static(path.join(__dirname, "public"))); 
+app.set('view engine', 'ejs');
+app.set('views', __dirname);
+app.use(express.static(__dirname));
 app.use(express.urlencoded({ extended: true }));
+const render = (page, data = {}) => (req, res) => res.render(page, data);
 
-// ====== ROUTES ======
+app.get('/', render('main-page'));
+app.get('/main-page', render('main-page'));
+app.get('/dashboard', render('dashboard'));
+app.get('/about', render('about'));
+app.get('/contact', render('contact'));
+app.post('/contact', (req, res) => res.redirect('/contact'));
 
-// Home / Main Page
-app.get("/", (req, res) => {
-  res.render("main-page");
-});
-
-// Dashboard
-app.get("/dashboard", (req, res) => {
-  res.render("dashboard");
-});
-
-// Classes
-app.get("/classes", (req, res) => {
-  res.render("classes");
-});
-
-// Attendance Dashboard
-app.get("/attendance", (req, res) => {
-  const totalStudents = 50;
-  const presentToday = Math.floor(Math.random() * totalStudents);
-  const absentToday = totalStudents - presentToday;
-
-  const days = ["Mon", "Tue", "Wed", "Thu", "Fri"];
-  const present = days.map(() => Math.floor(Math.random() * totalStudents));
-  const absent = present.map(p => totalStudents - p);
-
-  const data = {
-    totalStudents,
-    presentToday,
-    absentToday,
-    days,
-    present,
-    absent
-  };
-
-  res.render("attendance", { data });
-});
-
-// Exams
-app.get("/exams", (req, res) => {
-  res.render("exams");
-});
-
-// Events
-app.get("/events", (req, res) => {
-  res.render("events");
-});
-
-// Notifications
-app.get("/notifications", (req, res) => {
-  res.render("notifications");
-});
-
-// Logout
-app.get("/logout", (req, res) => {
-  res.render("logout");
-});
-
-// ====== Auth Routes ======
-
-// Login Page
-app.get("/login", (req, res) => {
-  res.render("login", { errors: {} });
-});
-
-// Register Page
-app.get("/register", (req, res) => {
-  res.render("register", { errors: {} });
-});
-
-// Handle Login Form Submission
-app.post("/login", (req, res) => {
-  const { email, password } = req.body;
-  let errors = {};
-
-  if (!email) errors.email = "Email is required";
-  if (!password) errors.password = "Password is required";
-
-  if (Object.keys(errors).length > 0) {
-    return res.render("login", { errors });
-  }
-
-  res.redirect("/dashboard");
-});
-
-// Handle Register Form Submission
-app.post("/register", (req, res) => {
-  const { username, email, password } = req.body;
-  let errors = {};
-
-  if (!username) errors.username = "Username is required";
-  if (!email) errors.email = "Email is required";
-  if (!password) errors.password = "Password is required";
-
-  if (Object.keys(errors).length > 0) {
-    return res.render("register", { errors });
-  }
-
-  res.redirect("/login");
-});
-
-// ====== ERROR HANDLER (404 Not Found) ======
-// This MUST be the last middleware/route handler defined.
-app.use((req, res) => {
-    // Set the status code to 404 and render the EJS template
-    res.status(404).render("404");
-});
-
-// ====== START SERVER (Railway Compatible) ======
+const sharedItems = {
+  classes: {
+    title:'Classes', heading:'Classes', subtitle:'Keep every timetable, subject, and section moving together.', action:'Add class', actionHref:'/classes', tableTitle:'Class directory', tableSubtitle:'Your active classes and teaching assignments.', metrics:[{value:'32',label:'Active classes',trend:'6.2%',icon:'fa-book-open',color:'blue'},{value:'18',label:'Subjects covered',trend:'2.4%',icon:'fa-layer-group',color:'green'},{value:'96%',label:'Room utilisation',trend:'4.8%',icon:'fa-building',color:'orange'},{value:'24',label:'Today’s lessons',trend:'8.1%',icon:'fa-calendar-days',color:'lilac'}],columns:['Class','Teacher','Room','Students','Status'],rows:[['Grade 8 · A','Maya Khan','Room 204','32',{text:'Active',color:'green'}],['Grade 7 · B','James Doe','Room 110','28',{text:'Active',color:'green'}],['Grade 9 · A','Sara Malik','Lab 02','30',{text:'Upcoming',color:'blue'}],['Grade 6 · C','Alex Morgan','Room 105','26',{text:'Review',color:'orange'}]],sideTitle:'Today’s timetable',sideSubtitle:'Next lessons on campus.',sideItems:[{title:'Mathematics 101',detail:'09:00 · Room 204',icon:'fa-calculator',color:'blue'},{title:'Science practical',detail:'11:30 · Lab 02',icon:'fa-flask',color:'green'},{title:'English literature',detail:'02:00 · Room 110',icon:'fa-book',color:'orange'}]
+  },
+  students: {
+    title:'Students', heading:'Students', subtitle:'See every learner’s journey in one clear view.', action:'Add student', actionHref:'/students', tableTitle:'Student directory', tableSubtitle:'Profiles, classes, and current enrolment status.', metrics:[{value:'1,284',label:'Total students',trend:'8.4%',icon:'fa-user-graduate',color:'blue'},{value:'94.8%',label:'Average attendance',trend:'4.2%',icon:'fa-calendar-check',color:'green'},{value:'86%',label:'Average score',trend:'6.0%',icon:'fa-chart-line',color:'orange'},{value:'42',label:'New this term',trend:'12.1%',icon:'fa-user-plus',color:'lilac'}],columns:['Student','Class','Guardian','Last active','Status'],rows:[['Aisha Rahman','Grade 8 · A','Nadia Rahman','Today',{text:'Active',color:'green'}],['James Doe','Grade 8 · B','Michael Doe','12 min ago',{text:'Active',color:'green'}],['Noor Ahmed','Grade 7 · A','Sana Ahmed','Yesterday',{text:'Pending',color:'orange'}],['Liam Carter','Grade 9 · A','Emma Carter','May 18',{text:'Active',color:'blue'}]],sideTitle:'Student spotlight',sideSubtitle:'Recent learner updates.',sideItems:[{title:'James Doe submitted work',detail:'Mathematics · 12 min ago',icon:'fa-file-arrow-up',color:'blue'},{title:'Aisha reached 100% attendance',detail:'Grade 8 · This week',icon:'fa-star',color:'orange'},{title:'3 new profiles to review',detail:'Admissions · Today',icon:'fa-user-plus',color:'green'}]
+  },
+  teachers: {
+    title:'Teachers', heading:'Teachers', subtitle:'Help your teaching team stay connected and supported.', action:'Add teacher', actionHref:'/teachers', tableTitle:'Teaching team', tableSubtitle:'Staff directory and current workload.', metrics:[{value:'86',label:'Teaching staff',trend:'3.1%',icon:'fa-chalkboard-user',color:'blue'},{value:'24',label:'Departments',trend:'2.0%',icon:'fa-layer-group',color:'green'},{value:'18',label:'Open assignments',trend:'5.4%',icon:'fa-clipboard-list',color:'orange'},{value:'92%',label:'Team engagement',trend:'7.2%',icon:'fa-heart',color:'lilac'}],columns:['Teacher','Department','Classes','Workload','Status'],rows:[['Maya Khan','Mathematics','4 classes','82%',{text:'Available',color:'green'}],['Sara Malik','Science','3 classes','76%',{text:'Available',color:'green'}],['James Doe','English','5 classes','94%',{text:'Busy',color:'orange'}],['Nadia Ali','History','2 classes','61%',{text:'Available',color:'blue'}]],sideTitle:'Staff updates',sideSubtitle:'What needs your attention.',sideItems:[{title:'Maya shared a resource',detail:'Mathematics · 15 min ago',icon:'fa-share-nodes',color:'blue'},{title:'James requested leave',detail:'June 03–05 · Pending',icon:'fa-calendar',color:'orange'},{title:'New teacher profile',detail:'Nadia Ali · Just added',icon:'fa-user-plus',color:'green'}]
+  },
+  attendance: {
+    title:'Attendance', heading:'Attendance', subtitle:'Spot patterns early and celebrate steady progress.', action:'Mark attendance', actionHref:'/attendance', tableTitle:'Attendance register', tableSubtitle:'Today’s presence across the school.', metrics:[{value:'94.8%',label:'Today’s attendance',trend:'4.2%',icon:'fa-calendar-check',color:'green'},{value:'1,217',label:'Students present',trend:'6.4%',icon:'fa-user-check',color:'blue'},{value:'67',label:'Absent today',trend:'2.1%',icon:'fa-user-clock',color:'orange'},{value:'18',label:'Needs follow-up',trend:'3.2%',icon:'fa-bell',color:'lilac'}],columns:['Class','Present','Absent','Rate','Status'],rows:[['Grade 8 · A','31','1','96.8%',{text:'On track',color:'green'}],['Grade 7 · B','27','1','96.4%',{text:'On track',color:'green'}],['Grade 9 · A','28','2','93.3%',{text:'Monitor',color:'orange'}],['Grade 6 · C','25','1','96.1%',{text:'On track',color:'blue'}]],sideTitle:'Follow-ups',sideSubtitle:'Attendance notes for today.',sideItems:[{title:'Grade 9 · A',detail:'2 absences · Contact guardian',icon:'fa-phone',color:'orange'},{title:'Grade 7 · B',detail:'Perfect attendance this week',icon:'fa-star',color:'green'},{title:'Attendance sync complete',detail:'Updated 4 minutes ago',icon:'fa-arrows-rotate',color:'blue'}]
+  },
+  exams: {
+    title:'Exams', heading:'Exams & performance', subtitle:'Plan assessments and keep progress visible.', action:'Schedule exam', actionHref:'/exams', tableTitle:'Exam schedule', tableSubtitle:'Upcoming assessments and recent results.', metrics:[{value:'84%',label:'Average score',trend:'5.8%',icon:'fa-chart-line',color:'green'},{value:'3',label:'Upcoming exams',trend:'This month',icon:'fa-calendar-days',color:'blue'},{value:'12',label:'Pending submissions',trend:'Needs review',icon:'fa-clock',color:'orange'},{value:'86%',label:'Completion rate',trend:'7.0%',icon:'fa-check-double',color:'lilac'}],columns:['Assessment','Course','Date','Class average','Status'],rows:[['Q3 Mathematics test','Mathematics','May 24','84%',{text:'Upcoming',color:'blue'}],['Science practical','Science','May 28','—',{text:'Upcoming',color:'orange'}],['History essay','History','May 16','92%',{text:'Completed',color:'green'}],['English midterm','English','May 12','88%',{text:'Completed',color:'green'}]],sideTitle:'Assessment pulse',sideSubtitle:'Small wins worth noticing.',sideItems:[{title:'History is leading',detail:'92% class average',icon:'fa-trophy',color:'orange'},{title:'12 submissions pending',detail:'Across 4 classes',icon:'fa-clock',color:'blue'},{title:'Next exam in 4 days',detail:'Q3 Mathematics test',icon:'fa-calendar',color:'green'}]
+  },
+  events: {
+    title:'Events', heading:'Events & announcements', subtitle:'Keep your community informed and involved.', action:'Create event', actionHref:'/events', tableTitle:'Upcoming events', tableSubtitle:'Meetings, activities, and school-wide moments.', metrics:[{value:'12',label:'This month',trend:'8.0%',icon:'fa-calendar-days',color:'blue'},{value:'4',label:'This week',trend:'2.2%',icon:'fa-bolt',color:'green'},{value:'286',label:'Expected attendees',trend:'12.4%',icon:'fa-people-group',color:'orange'},{value:'9',label:'Announcements',trend:'5.0%',icon:'fa-bullhorn',color:'lilac'}],columns:['Event','Date','Location','Attendees','Status'],rows:[['Parent-teacher meeting','May 20 · 03:00 PM','Main hall','24',{text:'Upcoming',color:'blue'}],['Science fair','May 24 · 10:00 AM','Courtyard','180',{text:'Planning',color:'orange'}],['Sports day','May 30 · 09:00 AM','Sports field','320',{text:'Published',color:'green'}],['Staff stand-up','May 21 · 09:00 AM','Room 101','18',{text:'Upcoming',color:'blue'}]],sideTitle:'Today’s agenda',sideSubtitle:'The next few moments.',sideItems:[{title:'Parent-teacher meeting',detail:'03:00 PM · Main hall',icon:'fa-people-arrows',color:'blue'},{title:'Staff stand-up',detail:'Tomorrow · 09:00 AM',icon:'fa-users',color:'green'},{title:'Science fair planning',detail:'May 24 · Courtyard',icon:'fa-flask',color:'orange'}]
+  },
+  settings: {
+    title:'Settings', heading:'Settings', subtitle:'Shape your MySchool experience around your team.', action:'Save changes', actionHref:'/settings', tableTitle:'Workspace preferences', tableSubtitle:'Manage notifications, access, and school details.', metrics:[{value:'24',label:'Active integrations',trend:'2.0%',icon:'fa-plug',color:'blue'},{value:'6',label:'Admin members',trend:'1 new',icon:'fa-user-shield',color:'green'},{value:'100%',label:'Profile complete',trend:'Ready',icon:'fa-circle-check',color:'orange'},{value:'On',label:'Daily digest',trend:'Enabled',icon:'fa-envelope',color:'lilac'}],columns:['Preference','Current setting','Last updated','Owner','Status'],rows:[['Email notifications','Enabled','Today','Alex Morgan',{text:'Active',color:'green'}],['Daily digest','08:00 AM','May 18','Alex Morgan',{text:'Active',color:'blue'}],['New student alerts','Enabled','May 16','Admin team',{text:'Active',color:'green'}],['Calendar sync','Connected','May 12','Admin team',{text:'Review',color:'orange'}]],sideTitle:'Admin shortcuts',sideSubtitle:'Common workspace actions.',sideItems:[{title:'Update password',detail:'Keep your account secure',icon:'fa-key',color:'blue'},{title:'Manage notifications',detail:'Choose what reaches your inbox',icon:'fa-bell',color:'green'},{title:'Invite an admin',detail:'Add a trusted teammate',icon:'fa-user-plus',color:'orange'}]
+  },
+  profile: {
+    title:'Profile', heading:'Your profile', subtitle:'Keep your details current for your school community.', action:'Edit profile', actionHref:'/profile', tableTitle:'Profile activity', tableSubtitle:'Your recent actions in MySchool.', metrics:[{value:'86',label:'Tasks completed',trend:'12.0%',icon:'fa-check-double',color:'green'},{value:'24',label:'Events created',trend:'6.2%',icon:'fa-calendar-days',color:'blue'},{value:'18',label:'Reports shared',trend:'4.1%',icon:'fa-file-lines',color:'orange'},{value:'92%',label:'Profile strength',trend:'Complete',icon:'fa-heart',color:'lilac'}],columns:['Activity','Area','Date','Details','Status'],rows:[['Added a new event','Events','Today','Science fair',{text:'Complete',color:'green'}],['Reviewed attendance','Attendance','Yesterday','Grade 9 · A',{text:'Complete',color:'blue'}],['Updated a class','Classes','May 18','Grade 8 · A',{text:'Complete',color:'green'}],['Shared a report','Reports','May 16','Term overview',{text:'Complete',color:'orange'}]],sideTitle:'Account details',sideSubtitle:'Your MySchool identity.',sideItems:[{title:'Alex Morgan',detail:'Administrator',icon:'fa-user',color:'blue'},{title:'alex@school.example',detail:'Verified email',icon:'fa-envelope',color:'green'},{title:'Brightwood Academy',detail:'Primary workspace',icon:'fa-building-columns',color:'orange'}]
+  }
+};
+Object.entries(sharedItems).forEach(([key, page]) => app.get(`/${key}`, (req, res) => res.render('internal-page', { page: { ...page, active: key } })));
+app.get('/notifications', (req, res) => res.render('internal-page', { page: { ...sharedItems.events, title:'Notifications', heading:'Notifications', active:'events', subtitle:'Stay close to what is changing across your school.', action:'View events', actionHref:'/events' } }));
+app.get('/login', (req, res) => res.render('login', { errors: {} }));
+app.get('/register', (req, res) => res.render('register', { errors: {} }));
+app.get('/reset', render('reset'));
+app.post('/login', (req, res) => { const { email, password } = req.body; const errors = {}; if (!email) errors.email = 'Email is required'; if (!password) errors.password = 'Password is required'; if (Object.keys(errors).length) return res.render('login', { errors }); res.redirect('/dashboard'); });
+app.post('/register', (req, res) => { const { name, username, email, password } = req.body; const errors = {}; if (!(name || username)) errors.username = 'Full name is required'; if (!email) errors.email = 'Email is required'; if (!password) errors.password = 'Password is required'; if (Object.keys(errors).length) return res.render('register', { errors }); res.redirect('/login'); });
+app.use((req, res) => res.status(404).render('404'));
 const PORT = process.env.PORT || 3000;
-
-app.listen(PORT, () => {
-  console.log(`✅ Server running on port ${PORT}`);
-});
+app.listen(PORT, () => console.log(`✅ Server running on port ${PORT}`));
